@@ -1,0 +1,1323 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>TuneFlow — Music, Personalized</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;0,800;0,900;1,700&family=DM+Sans:opsz,wght@9..40,300;9..40,400;9..40,500;9..40,600;9..40,700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<style>
+/* ═══════════════════════════ TOKENS ═══════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --g:#1DB954; --g2:#17a347; --gd:rgba(29,185,84,.12); --gg:0 0 28px rgba(29,185,84,.35);
+  --bg:#070709; --s1:#0f0f12; --s2:#161619; --s3:#1e1e23; --s4:#272730;
+  --bd:rgba(255,255,255,.05); --bd2:rgba(255,255,255,.1); --bd3:rgba(255,255,255,.16);
+  --tx:#f0f0f4; --tm:#9898a8; --td:#55556a;
+  --red:#e05555; --amber:#f5a623;
+  --ff:'Playfair Display',serif; --fs:'DM Sans',sans-serif; --fm:'DM Mono',monospace;
+  --sw:248px; --ph:88px; --r:10px; --rl:18px; --rxl:26px;
+  --ease:cubic-bezier(.25,.8,.25,1);
+}
+body{font-family:var(--fs);background:var(--bg);color:var(--tx);min-height:100vh;overflow:hidden}
+a{color:var(--g);text-decoration:none} button{cursor:pointer;font-family:var(--fs)} input,select,textarea{font-family:var(--fs)}
+::-webkit-scrollbar{width:4px;height:4px} ::-webkit-scrollbar-track{background:transparent} ::-webkit-scrollbar-thumb{background:var(--s4);border-radius:4px}
+img{display:block}
+
+/* ═══════════════════════════ SCREENS ═══════════════════════════ */
+.screen{display:none;position:fixed;inset:0;z-index:10}
+.screen.active{display:flex}
+@keyframes fadeUp{from{opacity:0;transform:translateY(22px)}to{opacity:1;transform:translateY(0)}}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+@keyframes scaleIn{from{transform:scale(.88);opacity:0}to{transform:scale(1);opacity:1}}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes wave{0%,100%{transform:scaleY(.4)}50%{transform:scaleY(1)}}
+@keyframes pulse{0%,100%{opacity:.6}50%{opacity:1}}
+@keyframes shimmer{from{background-position:-400px 0}to{background-position:400px 0}}
+@keyframes slideRight{from{transform:translateX(-100%)}to{transform:translateX(0)}}
+
+/* noise overlay */
+body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.028'/%3E%3C/svg%3E");pointer-events:none;z-index:9999}
+
+/* ═══════════════════════════ SPLASH ═══════════════════════════ */
+#splash{align-items:center;justify-content:center;flex-direction:column;gap:20px;background:var(--bg)}
+.splash-logo{display:flex;align-items:center;gap:14px;animation:scaleIn .6s var(--ease) both}
+.splash-icon{width:52px;height:52px;background:var(--g);border-radius:50%;display:flex;align-items:center;justify-content:center;box-shadow:var(--gg)}
+.splash-name{font-family:var(--ff);font-size:38px;font-weight:900;letter-spacing:-1.5px}
+.splash-waves{display:flex;align-items:center;gap:4px;height:28px;animation:fadeIn .5s .4s both}
+.splash-waves span{display:block;width:3px;background:var(--g);border-radius:3px;opacity:.7}
+.splash-waves span:nth-child(1){animation:wave 1.1s .0s infinite ease-in-out}
+.splash-waves span:nth-child(2){animation:wave 1.1s .15s infinite ease-in-out}
+.splash-waves span:nth-child(3){animation:wave 1.1s .3s infinite ease-in-out}
+.splash-waves span:nth-child(4){animation:wave 1.1s .45s infinite ease-in-out}
+.splash-waves span:nth-child(5){animation:wave 1.1s .6s infinite ease-in-out}
+.splash-waves span:nth-child(6){animation:wave 1.1s .3s infinite ease-in-out}
+.splash-waves span:nth-child(7){animation:wave 1.1s .15s infinite ease-in-out}
+.splash-sub{font-size:13px;color:var(--td);letter-spacing:.06em;animation:fadeIn .4s .6s both}
+
+/* ═══════════════════════════ SETUP ═══════════════════════════ */
+#setup{align-items:center;justify-content:center;background:var(--bg);overflow-y:auto;padding:40px 20px}
+.setup-card{width:100%;max-width:520px;animation:fadeUp .5s .1s var(--ease) both}
+.setup-logo{display:flex;align-items:center;gap:10px;margin-bottom:36px}
+.setup-logo .si{width:36px;height:36px;background:var(--g);border-radius:50%;display:flex;align-items:center;justify-content:center}
+.setup-logo span{font-family:var(--ff);font-size:22px;font-weight:800;letter-spacing:-.5px}
+.setup-steps{display:flex;gap:6px;margin-bottom:36px}
+.step-dot{flex:1;height:3px;border-radius:3px;background:var(--s3);transition:background .3s}
+.step-dot.done{background:var(--g)}
+.step-dot.active{background:var(--g);opacity:.55}
+.setup-title{font-family:var(--ff);font-size:30px;font-weight:800;letter-spacing:-.8px;margin-bottom:10px}
+.setup-sub{color:var(--tm);font-size:15px;margin-bottom:28px;line-height:1.6}
+.setup-step{display:none} .setup-step.active{display:block}
+.inst-row{display:flex;align-items:flex-start;gap:14px;margin-bottom:18px}
+.inst-num{width:28px;height:28px;background:var(--s3);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:var(--tm);flex-shrink:0;margin-top:1px}
+.inst-text{font-size:14px;color:var(--tm);line-height:1.65}
+.inst-text strong{color:var(--tx);font-weight:600}
+.inst-text code{font-family:var(--fm);font-size:12px;background:var(--s3);padding:2px 7px;border-radius:5px;color:var(--g);word-break:break-all}
+.copy-row{display:flex;gap:10px;align-items:center;background:var(--s2);border:1px solid var(--bd2);border-radius:var(--r);padding:12px 14px;margin:16px 0}
+.copy-row code{flex:1;font-family:var(--fm);font-size:12px;color:var(--g);word-break:break-all}
+.copy-btn{flex-shrink:0;background:var(--s3);border:1px solid var(--bd2);color:var(--tm);font-size:12px;font-weight:600;padding:6px 12px;border-radius:7px;white-space:nowrap;transition:all .2s}
+.copy-btn:hover{background:var(--s4);color:var(--tx)} .copy-btn.copied{color:var(--g);border-color:var(--g)}
+.field-group{margin-bottom:16px}
+.field-group label{display:block;font-family:var(--fm);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--td);margin-bottom:8px}
+.field-group input{width:100%;background:var(--s2);border:1px solid var(--bd2);border-radius:var(--r);padding:13px 16px;color:var(--tx);font-size:15px;outline:none;transition:border-color .2s}
+.field-group input:focus{border-color:var(--g)}
+.err-box{background:rgba(224,85,85,.08);border:1px solid rgba(224,85,85,.25);border-radius:8px;padding:11px 14px;font-size:13px;color:#ff9999;margin-bottom:14px;display:none}
+.err-box.show{display:block}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:none;border-radius:100px;font-weight:600;cursor:pointer;transition:all .18s var(--ease)}
+.btn-primary{background:var(--g);color:#000;padding:14px 28px;font-size:15px}
+.btn-primary:hover{background:var(--g2);transform:translateY(-1px);box-shadow:var(--gg)}
+.btn-primary:active{transform:translateY(0)}
+.btn-ghost{background:transparent;border:1px solid var(--bd2);color:var(--tm);padding:10px 20px;font-size:14px}
+.btn-ghost:hover{border-color:var(--bd3);color:var(--tx)}
+.btn-full{width:100%}
+.btn-row{display:flex;gap:10px;margin-top:8px}
+.reset-link{background:none;border:none;color:var(--td);font-size:12px;text-decoration:underline;margin-top:20px;display:inline-block}
+.reset-link:hover{color:var(--tm)}
+
+/* ═══════════════════════════ APP LAYOUT ═══════════════════════════ */
+#app{flex-direction:column;background:var(--bg)}
+.app-body{display:flex;flex:1;overflow:hidden;height:calc(100vh - var(--ph))}
+
+/* ═══════════════════════════ SIDEBAR ═══════════════════════════ */
+#sidebar{width:var(--sw);background:var(--s1);border-right:1px solid var(--bd);display:flex;flex-direction:column;flex-shrink:0;overflow-y:auto;padding:20px 0}
+.sb-logo{display:flex;align-items:center;gap:10px;padding:8px 20px 24px}
+.sb-logo .si{width:30px;height:30px;background:var(--g);border-radius:50%;display:flex;align-items:center;justify-content:center}
+.sb-logo span{font-family:var(--ff);font-size:19px;font-weight:800;letter-spacing:-.5px}
+.sb-section{margin-bottom:6px}
+.sb-label{font-family:var(--fm);font-size:9.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--td);padding:0 20px 8px}
+.sb-nav-item{display:flex;align-items:center;gap:12px;padding:10px 20px;color:var(--tm);font-size:14px;font-weight:500;cursor:pointer;transition:all .2s;border-radius:0}
+.sb-nav-item:hover{color:var(--tx);background:var(--s2)}
+.sb-nav-item.active{color:var(--g);background:var(--gd)}
+.sb-nav-item svg{flex-shrink:0;opacity:.75}
+.sb-nav-item.active svg{opacity:1}
+.sb-divider{height:1px;background:var(--bd);margin:12px 0}
+.sb-playlists{padding:0 20px;margin-top:4px}
+.sb-pl-item{display:flex;align-items:center;gap:10px;padding:8px 0;cursor:pointer;border-radius:var(--r);color:var(--tm);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:color .2s}
+.sb-pl-item:hover{color:var(--tx)}
+.sb-pl-thumb{width:32px;height:32px;border-radius:5px;background:var(--s3);flex-shrink:0;object-fit:cover}
+.sb-pl-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-user{margin-top:auto;padding:16px 20px 0;border-top:1px solid var(--bd)}
+.sb-user-inner{display:flex;align-items:center;gap:10px;cursor:pointer;padding:8px;border-radius:var(--r);transition:background .2s}
+.sb-user-inner:hover{background:var(--s2)}
+.sb-avatar{width:34px;height:34px;border-radius:50%;background:var(--s3);object-fit:cover;flex-shrink:0}
+.sb-uname{font-size:13px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sb-uplan{font-size:11px;color:var(--td)}
+
+/* ═══════════════════════════ MAIN CONTENT ═══════════════════════════ */
+#main-content{flex:1;overflow-y:auto;overflow-x:hidden}
+.view{display:none;animation:fadeUp .35s var(--ease) both}
+.view.active{display:block}
+.view-header{padding:32px 32px 0;display:flex;align-items:flex-end;justify-content:space-between;margin-bottom:28px}
+.view-title{font-family:var(--ff);font-size:32px;font-weight:900;letter-spacing:-1px;line-height:1.1}
+.view-sub{font-size:14px;color:var(--tm);margin-top:4px}
+
+/* ═══════════════════════════ HOME VIEW ═══════════════════════════ */
+#view-home{padding-bottom:32px}
+.hero-card{margin:24px 32px;border-radius:var(--rxl);overflow:hidden;position:relative;min-height:200px;background:linear-gradient(135deg,var(--s3) 0%,var(--s1) 100%);display:flex;align-items:flex-end;padding:28px}
+.hero-bg{position:absolute;inset:0;background-size:cover;background-position:center;filter:blur(60px);opacity:.35;transform:scale(1.1)}
+.hero-overlay{position:absolute;inset:0;background:linear-gradient(to top,rgba(7,7,9,.95) 0%,rgba(7,7,9,.3) 100%)}
+.hero-content{position:relative;z-index:1;flex:1}
+.hero-greeting{font-size:12px;font-family:var(--fm);letter-spacing:.12em;text-transform:uppercase;color:var(--g);margin-bottom:8px}
+.hero-name{font-family:var(--ff);font-size:36px;font-weight:900;letter-spacing:-1px;line-height:1.1;margin-bottom:8px}
+.hero-desc{font-size:14px;color:var(--tm);line-height:1.5}
+.hero-actions{display:flex;gap:10px;margin-top:18px}
+.hero-btn{display:inline-flex;align-items:center;gap:7px;background:var(--g);color:#000;padding:10px 20px;border-radius:100px;font-size:14px;font-weight:700;border:none;cursor:pointer;transition:all .2s}
+.hero-btn:hover{transform:scale(1.04);box-shadow:var(--gg)}
+.hero-stats{display:flex;gap:24px;margin-top:16px}
+.hero-stat{text-align:center}
+.hero-stat-num{font-family:var(--ff);font-size:22px;font-weight:800;color:var(--g)}
+.hero-stat-lbl{font-size:10px;color:var(--td);text-transform:uppercase;letter-spacing:.08em;margin-top:2px}
+
+.section{margin-bottom:32px}
+.section-header{display:flex;align-items:center;justify-content:space-between;padding:0 32px;margin-bottom:16px}
+.section-title{font-size:18px;font-weight:700;letter-spacing:-.3px}
+.section-link{font-size:13px;font-weight:600;color:var(--tm);cursor:pointer;transition:color .2s}
+.section-link:hover{color:var(--g)}
+
+/* horizontal scroll cards */
+.h-scroll{display:flex;gap:14px;overflow-x:auto;padding:0 32px 12px;-webkit-overflow-scrolling:touch}
+.h-scroll::-webkit-scrollbar{height:0}
+
+.album-card{flex-shrink:0;width:160px;background:var(--s2);border-radius:var(--rl);overflow:hidden;cursor:pointer;transition:all .22s var(--ease)}
+.album-card:hover{background:var(--s3);transform:translateY(-4px)}
+.album-thumb{width:160px;height:160px;object-fit:cover;background:var(--s3)}
+.album-info{padding:12px 12px 14px}
+.album-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px}
+.album-artist{font-size:12px;color:var(--tm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+.artist-card{flex-shrink:0;width:130px;text-align:center;cursor:pointer;transition:transform .2s}
+.artist-card:hover{transform:translateY(-3px)}
+.artist-img{width:130px;height:130px;border-radius:50%;object-fit:cover;background:var(--s3);margin:0 auto 10px}
+.artist-name{font-size:13px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.artist-sub{font-size:11px;color:var(--td);margin-top:2px}
+
+/* track list */
+.track-list{padding:0 32px}
+.track-row{display:grid;grid-template-columns:32px 1fr auto;align-items:center;gap:12px;padding:8px 10px;border-radius:var(--r);cursor:pointer;transition:background .18s;group:track}
+.track-row:hover{background:var(--s2)}
+.track-row:hover .track-num{display:none}
+.track-row:hover .track-play{display:flex!important}
+.track-num{font-family:var(--fm);font-size:14px;color:var(--td);text-align:center;transition:opacity .2s}
+.track-play{display:none;align-items:center;justify-content:center;color:var(--g)}
+.track-main{display:flex;align-items:center;gap:12px;overflow:hidden}
+.track-art{width:42px;height:42px;border-radius:6px;object-fit:cover;background:var(--s3);flex-shrink:0}
+.track-info{overflow:hidden}
+.track-name{font-size:14px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.track-name.playing{color:var(--g)}
+.track-artist{font-size:12px;color:var(--tm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+.track-dur{font-family:var(--fm);font-size:12px;color:var(--td)}
+
+/* ═══════════════════════════ DISCOVER VIEW ═══════════════════════════ */
+#view-discover{padding:0 32px 40px}
+.discover-header{padding:32px 0 28px}
+.discover-title{font-family:var(--ff);font-size:36px;font-weight:900;letter-spacing:-1px}
+.discover-sub{font-size:15px;color:var(--tm);margin-top:8px;line-height:1.6}
+.mood-input-wrap{background:var(--s2);border:1px solid var(--bd2);border-radius:var(--rxl);padding:24px;margin-bottom:20px}
+.mood-label{font-family:var(--fm);font-size:10px;letter-spacing:.12em;text-transform:uppercase;color:var(--td);margin-bottom:12px}
+.mood-input{width:100%;background:transparent;border:none;color:var(--tx);font-size:22px;font-family:var(--ff);font-weight:700;letter-spacing:-.5px;outline:none;resize:none;line-height:1.4}
+.mood-input::placeholder{color:var(--td)}
+.mood-chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:20px}
+.mood-chip{background:var(--s2);border:1px solid var(--bd2);border-radius:100px;padding:8px 16px;font-size:13px;font-weight:500;color:var(--tm);cursor:pointer;transition:all .18s}
+.mood-chip:hover{border-color:var(--g);color:var(--g);background:var(--gd)}
+.mood-chip.active{border-color:var(--g);color:var(--g);background:var(--gd)}
+.gen-btn{display:inline-flex;align-items:center;gap:9px;background:var(--g);color:#000;padding:14px 28px;border-radius:100px;font-size:15px;font-weight:700;border:none;cursor:pointer;transition:all .2s;margin-top:4px}
+.gen-btn:hover:not(:disabled){transform:translateY(-2px);box-shadow:var(--gg)}
+.gen-btn:disabled{opacity:.5;cursor:not-allowed;transform:none}
+.gen-btn .spin{animation:spin .8s linear infinite}
+.ai-result{margin-top:28px;animation:fadeUp .4s var(--ease) both}
+.ai-playlist-card{background:linear-gradient(135deg,var(--s2),var(--s1));border:1px solid var(--bd2);border-radius:var(--rxl);padding:28px;margin-bottom:24px;position:relative;overflow:hidden}
+.ai-playlist-card::before{content:'';position:absolute;top:-60px;right:-60px;width:200px;height:200px;background:var(--gd);border-radius:50%;filter:blur(40px)}
+.ai-badge{display:inline-flex;align-items:center;gap:6px;background:var(--gd);border:1px solid rgba(29,185,84,.25);border-radius:100px;padding:4px 12px;font-size:11px;font-weight:700;color:var(--g);margin-bottom:14px;font-family:var(--fm);letter-spacing:.06em;text-transform:uppercase}
+.ai-pl-title{font-family:var(--ff);font-size:28px;font-weight:800;letter-spacing:-.8px;margin-bottom:8px}
+.ai-pl-desc{font-size:14px;color:var(--tm);line-height:1.65;max-width:520px}
+.ai-pl-vibe{display:inline-block;margin-top:14px;background:var(--s3);border-radius:100px;padding:6px 14px;font-size:12px;color:var(--tm)}
+.ai-pl-vibe span{color:var(--g);font-weight:600}
+.ai-pl-error{background:rgba(224,85,85,.08);border:1px solid rgba(224,85,85,.2);border-radius:var(--r);padding:16px;color:#ff9999;font-size:14px;line-height:1.6}
+
+/* ═══════════════════════════ LIBRARY VIEW ═══════════════════════════ */
+#view-library{padding:0 32px 40px}
+.pl-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;padding-top:4px}
+.pl-card{background:var(--s2);border-radius:var(--rl);overflow:hidden;cursor:pointer;transition:all .22s var(--ease)}
+.pl-card:hover{background:var(--s3);transform:translateY(-4px)}
+.pl-thumb{width:100%;aspect-ratio:1;object-fit:cover;background:var(--s3)}
+.pl-info{padding:12px 14px 14px}
+.pl-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:3px}
+.pl-tracks{font-size:12px;color:var(--td)}
+
+/* ═══════════════════════════ SEARCH VIEW ═══════════════════════════ */
+#view-search{padding:0 32px 40px}
+.search-bar-wrap{position:sticky;top:0;background:var(--bg);padding:28px 0 20px;z-index:5}
+.search-bar{display:flex;align-items:center;gap:12px;background:var(--s2);border:1px solid var(--bd2);border-radius:100px;padding:12px 20px}
+.search-bar svg{color:var(--tm);flex-shrink:0}
+.search-bar input{flex:1;background:transparent;border:none;color:var(--tx);font-size:16px;outline:none}
+.search-bar input::placeholder{color:var(--td)}
+.search-results{margin-top:4px}
+.search-title{font-size:15px;font-weight:700;margin-bottom:14px;color:var(--tm)}
+
+/* ═══════════════════════════ PLAYER BAR ═══════════════════════════ */
+#player-bar{height:var(--ph);background:var(--s1);border-top:1px solid var(--bd);display:grid;grid-template-columns:1fr 2fr 1fr;align-items:center;padding:0 24px;gap:12px;position:relative;z-index:20;flex-shrink:0}
+.pb-track{display:flex;align-items:center;gap:12px;overflow:hidden}
+.pb-art{width:54px;height:54px;border-radius:8px;object-fit:cover;background:var(--s3);flex-shrink:0}
+.pb-info{overflow:hidden}
+.pb-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pb-artist{font-size:12px;color:var(--tm);margin-top:2px}
+.pb-like{background:none;border:none;color:var(--td);padding:6px;cursor:pointer;transition:color .2s;flex-shrink:0}
+.pb-like:hover,.pb-like.liked{color:var(--g)}
+.pb-center{display:flex;flex-direction:column;align-items:center;gap:10px}
+.pb-controls{display:flex;align-items:center;gap:18px}
+.pb-ctrl{background:none;border:none;color:var(--tm);cursor:pointer;transition:all .18s;padding:4px;border-radius:50%;display:flex;align-items:center;justify-content:center}
+.pb-ctrl:hover{color:var(--tx);transform:scale(1.08)}
+.pb-ctrl.active{color:var(--g)}
+.pb-play{width:42px;height:42px;background:var(--tx);border-radius:50%;color:#000;display:flex;align-items:center;justify-content:center}
+.pb-play:hover{transform:scale(1.08);background:#fff}
+.pb-progress{display:flex;align-items:center;gap:9px;width:100%}
+.pb-time{font-family:var(--fm);font-size:11px;color:var(--td);min-width:32px;text-align:center}
+.pb-bar{flex:1;height:4px;background:var(--s4);border-radius:4px;cursor:pointer;position:relative}
+.pb-bar-fill{height:100%;background:var(--g);border-radius:4px;pointer-events:none;transition:width .25s linear}
+.pb-bar:hover .pb-bar-fill{filter:brightness(1.2)}
+.pb-right{display:flex;align-items:center;gap:14px;justify-content:flex-end}
+.pb-vol-wrap{display:flex;align-items:center;gap:8px}
+.pb-vol{background:none;border:none;color:var(--tm);cursor:pointer;padding:4px;transition:color .2s}
+.pb-vol:hover{color:var(--tx)}
+.pb-vol-bar{width:80px;height:4px;background:var(--s4);border-radius:4px;cursor:pointer;position:relative}
+.pb-vol-fill{height:100%;background:var(--tm);border-radius:4px}
+.pb-spotify-btn{background:none;border:1px solid var(--bd2);color:var(--tm);padding:6px 12px;border-radius:100px;font-size:11px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:5px;transition:all .18s}
+.pb-spotify-btn:hover{border-color:var(--g);color:var(--g)}
+.pb-idle{text-align:center;color:var(--td);font-size:13px;grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px}
+
+/* ═══════════════════════════ SKELETON / LOADING ═══════════════════════════ */
+.skeleton{background:linear-gradient(90deg,var(--s2) 25%,var(--s3) 50%,var(--s2) 75%);background-size:800px 100%;animation:shimmer 1.5s infinite}
+.skel-thumb{border-radius:var(--r)}
+.skel-line{border-radius:4px;margin-bottom:6px}
+
+/* ═══════════════════════════ TOAST ═══════════════════════════ */
+#toast{position:fixed;bottom:calc(var(--ph) + 16px);left:50%;transform:translateX(-50%) translateY(20px);background:var(--s3);border:1px solid var(--bd2);border-radius:100px;padding:10px 20px;font-size:13px;font-weight:500;opacity:0;pointer-events:none;transition:all .25s var(--ease);z-index:1000;white-space:nowrap}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ═══════════════════════════ EMPTY / ERROR ═══════════════════════════ */
+.empty-state{display:flex;flex-direction:column;align-items:center;justify-content:center;padding:60px 20px;text-align:center;gap:12px}
+.empty-state svg{color:var(--td);opacity:.5}
+.empty-state h3{font-size:16px;font-weight:600;color:var(--tm)}
+.empty-state p{font-size:14px;color:var(--td);max-width:300px;line-height:1.6}
+
+/* ═══════════════════════════ LOADING SCREEN ═══════════════════════════ */
+#loading-overlay{position:fixed;inset:0;background:var(--bg);display:flex;align-items:center;justify-content:center;flex-direction:column;gap:20px;z-index:100;transition:opacity .4s}
+.loading-ring{width:40px;height:40px;border:3px solid var(--s3);border-top-color:var(--g);border-radius:50%;animation:spin .7s linear infinite}
+.loading-msg{font-size:14px;color:var(--tm);animation:pulse 1.5s infinite}
+#loading-overlay.fade-out{opacity:0;pointer-events:none}
+
+/* ═══════════════════════════ UTIL ═══════════════════════════ */
+.hidden{display:none!important}
+.flex{display:flex} .items-center{align-items:center} .gap-8{gap:8px} .text-green{color:var(--g)} .text-muted{color:var(--tm)}
+.nowrap{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+/* ═══════════════════════════ RESPONSIVE ═══════════════════════════ */
+@media(max-width:768px){
+  :root{--sw:0px;--ph:72px}
+  #sidebar{display:none}
+  .app-body{flex-direction:column}
+  .view-header,.section-header{padding:0 16px}
+  .h-scroll{padding:0 16px 12px}
+  .track-list{padding:0 16px}
+  #view-discover,#view-library,#view-search{padding-left:16px;padding-right:16px}
+  .hero-card{margin:16px}
+  .hero-name{font-size:26px}
+  #player-bar{grid-template-columns:1fr auto;padding:0 12px}
+  .pb-center{display:none}
+  .pb-right{gap:8px}
+  .pb-vol-wrap{display:none}
+}
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════ SPLASH ════════════════════════════ -->
+<div class="screen active" id="splash">
+  <div class="splash-logo">
+    <div class="splash-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="#000"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.65 14.58c-.2.3-.57.4-.87.2-2.37-1.45-5.35-1.78-8.86-.97-.34.08-.67-.14-.75-.47s.14-.67.47-.75c3.84-.88 7.14-.5 9.8 1.12.3.2.39.57.21.87zm1.24-2.75c-.25.38-.76.49-1.14.24-2.71-1.67-6.84-2.15-10.04-1.17-.42.13-.87-.11-1-.53s.11-.87.53-1c3.66-1.11 8.21-.57 11.38 1.32.39.24.5.76.27 1.14zm.11-2.87c-3.26-1.93-8.64-2.11-11.75-1.17-.5.15-1.03-.13-1.18-.63s.13-1.03.63-1.18c3.57-1.08 9.5-.87 13.24 1.35.46.27.61.86.34 1.32s-.86.61-1.32.34l.04-.03z"/></svg></div>
+    <div class="splash-name">TuneFlow</div>
+  </div>
+  <div class="splash-waves">
+    <span style="height:8px"></span><span style="height:14px"></span><span style="height:22px"></span><span style="height:18px"></span><span style="height:26px"></span><span style="height:18px"></span><span style="height:22px"></span>
+  </div>
+  <div class="splash-sub">Music, Personalized</div>
+</div>
+
+<!-- ════════════════════════════ SETUP ════════════════════════════ -->
+<div class="screen" id="setup">
+  <div class="setup-card">
+    <div class="setup-logo">
+      <div class="si"><svg width="17" height="17" viewBox="0 0 24 24" fill="#000"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.65 14.58c-.2.3-.57.4-.87.2-2.37-1.45-5.35-1.78-8.86-.97-.34.08-.67-.14-.75-.47s.14-.67.47-.75c3.84-.88 7.14-.5 9.8 1.12.3.2.39.57.21.87zm1.24-2.75c-.25.38-.76.49-1.14.24-2.71-1.67-6.84-2.15-10.04-1.17-.42.13-.87-.11-1-.53s.11-.87.53-1c3.66-1.11 8.21-.57 11.38 1.32.39.24.5.76.27 1.14zm.11-2.87c-3.26-1.93-8.64-2.11-11.75-1.17-.5.15-1.03-.13-1.18-.63s.13-1.03.63-1.18c3.57-1.08 9.5-.87 13.24 1.35.46.27.61.86.34 1.32s-.86.61-1.32.34l.04-.03z"/></svg></div>
+      <span>TuneFlow</span>
+    </div>
+    <div class="setup-steps">
+      <div class="step-dot active" id="sdot-1"></div>
+      <div class="step-dot" id="sdot-2"></div>
+    </div>
+
+    <!-- Step 1: Instructions -->
+    <div class="setup-step active" id="setup-step-1">
+      <div class="setup-title">Connect Spotify</div>
+      <div class="setup-sub">Create a free Spotify Developer App to get your Client ID. It only takes 2 minutes.</div>
+      <div class="inst-row">
+        <div class="inst-num">1</div>
+        <div class="inst-text">Go to <a href="https://developer.spotify.com/dashboard" target="_blank">developer.spotify.com/dashboard</a> and log in with your Spotify account.</div>
+      </div>
+      <div class="inst-row">
+        <div class="inst-num">2</div>
+        <div class="inst-text">Click <strong>Create app</strong>. Give it any name and description. Set the <strong>Website</strong> to anything.</div>
+      </div>
+      <div class="inst-row">
+        <div class="inst-num">3</div>
+        <div class="inst-text">Add this exact URL as a <strong>Redirect URI</strong> in your app settings:</div>
+      </div>
+      <div class="copy-row">
+        <code id="setup-redirect-uri">Loading...</code>
+        <button class="copy-btn" id="copy-uri-btn" onclick="copyRedirectURI()">Copy</button>
+      </div>
+      <div class="inst-row">
+        <div class="inst-num">4</div>
+        <div class="inst-text">In <strong>APIs used</strong>, check <strong>Web API</strong>. Save the app, then click <strong>Settings</strong> to find your Client ID.</div>
+      </div>
+      <button class="btn btn-primary btn-full" style="margin-top:8px" onclick="goSetupStep2()">I have my Client ID →</button>
+    </div>
+
+    <!-- Step 2: Enter Client ID -->
+    <div class="setup-step" id="setup-step-2">
+      <div class="setup-title">Enter Client ID</div>
+      <div class="setup-sub">Paste your 32-character Spotify Client ID below.</div>
+      <div class="field-group">
+        <label>Spotify Client ID</label>
+        <input type="text" id="setup-client-id" placeholder="e.g. 4ae1a2b3c4d5e6f7a8b9c0d1e2f3a4b5" autocomplete="off" />
+      </div>
+      <div class="err-box" id="setup-err">Please enter a valid 32-character Client ID.</div>
+      <div class="btn-row">
+        <button class="btn btn-ghost" onclick="goSetupStep1()">← Back</button>
+        <button class="btn btn-primary" style="flex:1" onclick="saveClientId()">Connect to Spotify →</button>
+      </div>
+    </div>
+
+    <button class="reset-link" onclick="resetApp()">Reset / Start over</button>
+  </div>
+</div>
+
+<!-- ════════════════════════════ LOADING OVERLAY ════════════════════════════ -->
+<div id="loading-overlay" class="hidden">
+  <div class="loading-ring"></div>
+  <div class="loading-msg" id="loading-msg">Connecting to Spotify…</div>
+</div>
+
+<!-- ════════════════════════════ MAIN APP ════════════════════════════ -->
+<div class="screen" id="app">
+  <div class="app-body">
+    <!-- SIDEBAR -->
+    <nav id="sidebar">
+      <div class="sb-logo">
+        <div class="si"><svg width="15" height="15" viewBox="0 0 24 24" fill="#000"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.65 14.58c-.2.3-.57.4-.87.2-2.37-1.45-5.35-1.78-8.86-.97-.34.08-.67-.14-.75-.47s.14-.67.47-.75c3.84-.88 7.14-.5 9.8 1.12.3.2.39.57.21.87zm1.24-2.75c-.25.38-.76.49-1.14.24-2.71-1.67-6.84-2.15-10.04-1.17-.42.13-.87-.11-1-.53s.11-.87.53-1c3.66-1.11 8.21-.57 11.38 1.32.39.24.5.76.27 1.14zm.11-2.87c-3.26-1.93-8.64-2.11-11.75-1.17-.5.15-1.03-.13-1.18-.63s.13-1.03.63-1.18c3.57-1.08 9.5-.87 13.24 1.35.46.27.61.86.34 1.32s-.86.61-1.32.34l.04-.03z"/></svg></div>
+        <span>TuneFlow</span>
+      </div>
+      <div class="sb-section">
+        <div class="sb-nav-item active" onclick="showView('home',this)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg> Home
+        </div>
+        <div class="sb-nav-item" onclick="showView('search',this)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg> Search
+        </div>
+        <div class="sb-nav-item" onclick="showView('library',this)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M4 6H2v14c0 1.1.9 2 2 2h14v-2H4V6zm16-4H8c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2zm-1 9H9V9h10v2zm-4 4H9v-2h6v2zm4-8H9V5h10v2z"/></svg> Library
+        </div>
+        <div class="sb-nav-item" onclick="showView('discover',this)">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-7 14l-5-5 1.41-1.41L12 14.17l7.59-7.59L21 8l-9 9z"/></svg>
+          <span>AI Discover</span>
+          <span style="margin-left:auto;font-size:9px;background:var(--gd);color:var(--g);padding:2px 7px;border-radius:100px;font-weight:700;font-family:var(--fm)">AI</span>
+        </div>
+      </div>
+      <div class="sb-divider"></div>
+      <div class="sb-section">
+        <div class="sb-label">Playlists</div>
+        <div class="sb-playlists" id="sb-playlists">
+          <!-- filled by JS -->
+        </div>
+      </div>
+      <div class="sb-user">
+        <div class="sb-user-inner" id="sb-user-btn">
+          <img class="sb-avatar" id="sb-avatar" src="" alt="" />
+          <div style="overflow:hidden">
+            <div class="sb-uname" id="sb-uname">—</div>
+            <div class="sb-uplan" id="sb-uplan">Spotify</div>
+          </div>
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" style="margin-left:auto;flex-shrink:0;color:var(--td)"><path d="M12 8c1.1 0 2-.9 2-2s-.9-2-2-2-2 .9-2 2 .9 2 2 2zm0 2c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2zm0 6c-1.1 0-2 .9-2 2s.9 2 2 2 2-.9 2-2-.9-2-2-2z"/></svg>
+        </div>
+        <button onclick="logout()" style="background:none;border:none;color:var(--td);font-size:12px;cursor:pointer;padding:8px 8px 0;width:100%;text-align:left;transition:color .2s" onmouseover="this.style.color='var(--tx)'" onmouseout="this.style.color='var(--td)'">Sign out</button>
+      </div>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main id="main-content">
+
+      <!-- HOME VIEW -->
+      <div class="view active" id="view-home">
+        <!-- Hero -->
+        <div class="hero-card" id="hero-card">
+          <div class="hero-bg" id="hero-bg"></div>
+          <div class="hero-overlay"></div>
+          <div class="hero-content">
+            <div class="hero-greeting" id="hero-greeting">Good evening</div>
+            <div class="hero-name" id="hero-name">Loading…</div>
+            <div class="hero-desc" id="hero-desc">Your personalized music dashboard</div>
+            <div class="hero-stats" id="hero-stats"></div>
+            <div class="hero-actions">
+              <button class="hero-btn" onclick="showView('discover',document.querySelector('.sb-nav-item:nth-child(4)'))">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg>
+                AI Discover
+              </button>
+              <button class="hero-btn" style="background:var(--s3);color:var(--tx)" onclick="showView('library',document.querySelectorAll('.sb-nav-item')[2])">
+                Library
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recently Played -->
+        <div class="section" id="sect-recent">
+          <div class="section-header">
+            <div class="section-title">Recently Played</div>
+            <div class="section-link">See all</div>
+          </div>
+          <div class="h-scroll" id="recent-scroll"></div>
+        </div>
+
+        <!-- Top Tracks -->
+        <div class="section" id="sect-toptracks">
+          <div class="section-header">
+            <div class="section-title">Your Top Tracks</div>
+            <div class="section-link" id="top-period-toggle" onclick="toggleTopPeriod()">Switch to 6 months</div>
+          </div>
+          <div class="track-list" id="top-tracks-list"></div>
+        </div>
+
+        <!-- Top Artists -->
+        <div class="section" id="sect-artists">
+          <div class="section-header">
+            <div class="section-title">Top Artists</div>
+          </div>
+          <div class="h-scroll" id="artists-scroll"></div>
+        </div>
+      </div>
+
+      <!-- DISCOVER VIEW -->
+      <div class="view" id="view-discover">
+        <div class="discover-header">
+          <div class="discover-title">AI Discover</div>
+          <div class="discover-sub">Describe your vibe and Claude will curate a playlist from your music library.</div>
+        </div>
+        <div class="mood-input-wrap">
+          <div class="mood-label">What are you feeling?</div>
+          <textarea class="mood-input" id="mood-input" rows="2" placeholder="e.g. late-night drive through a neon city…" maxlength="200"></textarea>
+        </div>
+        <div class="mood-chips">
+          <div class="mood-chip" onclick="selectMood(this,'Energetic workout pump-up')">🔥 Energetic</div>
+          <div class="mood-chip" onclick="selectMood(this,'Chill Sunday morning relax')">🌿 Chill</div>
+          <div class="mood-chip" onclick="selectMood(this,'Deep focus and concentration')">🎯 Focus</div>
+          <div class="mood-chip" onclick="selectMood(this,'Party and hype night out')">🎉 Party</div>
+          <div class="mood-chip" onclick="selectMood(this,'Late night introspective melancholy')">🌙 Late Night</div>
+          <div class="mood-chip" onclick="selectMood(this,'Happy bright feel-good vibes')">☀️ Happy</div>
+          <div class="mood-chip" onclick="selectMood(this,'Romantic slow dance love')">❤️ Romantic</div>
+          <div class="mood-chip" onclick="selectMood(this,'Road trip adventure driving')">🚗 Road Trip</div>
+        </div>
+        <button class="gen-btn" id="gen-btn" onclick="generateAIPlaylist()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-1.99 6H7V7h10.01v2zm0 4H7v-2h10.01v2zm-3 4H7v-2h7.01v2z"/></svg>
+          Create Playlist
+        </button>
+        <div id="ai-result" class="hidden"></div>
+      </div>
+
+      <!-- LIBRARY VIEW -->
+      <div class="view" id="view-library">
+        <div class="view-header">
+          <div>
+            <div class="view-title">Your Library</div>
+            <div class="view-sub" id="lib-sub">Loading playlists…</div>
+          </div>
+        </div>
+        <div class="pl-grid" id="pl-grid"></div>
+      </div>
+
+      <!-- SEARCH VIEW -->
+      <div class="view" id="view-search">
+        <div class="search-bar-wrap">
+          <div class="view-title" style="margin-bottom:20px">Search</div>
+          <div class="search-bar">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M15.5 14h-.79l-.28-.27C15.41 12.59 16 11.11 16 9.5 16 5.91 13.09 3 9.5 3S3 5.91 3 9.5 5.91 16 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+            <input type="text" id="search-input" placeholder="Artists, tracks, albums…" oninput="debounceSearch(this.value)" />
+          </div>
+        </div>
+        <div class="search-results">
+          <div id="search-results-tracks"></div>
+        </div>
+      </div>
+
+    </main>
+  </div>
+
+  <!-- PLAYER BAR -->
+  <div id="player-bar">
+    <div id="pb-idle-msg" class="pb-idle">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" style="opacity:.4"><path d="M12 3v10.55c-.59-.34-1.27-.55-2-.55-2.21 0-4 1.79-4 4s1.79 4 4 4 4-1.79 4-4V7h4V3h-6z"/></svg>
+      <span>Open Spotify and play something — controls will appear here</span>
+    </div>
+    <div id="pb-active" class="hidden" style="display:contents">
+      <div class="pb-track">
+        <img class="pb-art" id="pb-art" src="" alt="" />
+        <div class="pb-info">
+          <div class="pb-name" id="pb-name">—</div>
+          <div class="pb-artist" id="pb-artist">—</div>
+        </div>
+        <button class="pb-like" id="pb-like" onclick="toggleLike()">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+        </button>
+      </div>
+      <div class="pb-center">
+        <div class="pb-controls">
+          <button class="pb-ctrl" id="pb-shuffle" onclick="spotifyAction('shuffle')" title="Shuffle"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M10.59 9.17L5.41 4 4 5.41l5.17 5.17 1.42-1.41zM14.5 4l2.04 2.04L4 18.59 5.41 20 17.96 7.46 20 9.5V4h-5.5zm.33 9.41l-1.41 1.41 3.13 3.13L14.5 20H20v-5.5l-2.04 2.04-3.13-3.13z"/></svg></button>
+          <button class="pb-ctrl" onclick="spotifyAction('prev')" title="Previous"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg></button>
+          <button class="pb-play" id="pb-playpause" onclick="spotifyAction('playpause')" title="Play/Pause">
+            <svg id="pb-icon-play" width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <svg id="pb-icon-pause" width="20" height="20" viewBox="0 0 24 24" fill="currentColor" class="hidden"><path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z"/></svg>
+          </button>
+          <button class="pb-ctrl" onclick="spotifyAction('next')" title="Next"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
+          <button class="pb-ctrl" id="pb-repeat" onclick="spotifyAction('repeat')" title="Repeat"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M7 7h10v3l4-4-4-4v3H5v6h2V7zm10 10H7v-3l-4 4 4 4v-3h12v-6h-2v4z"/></svg></button>
+        </div>
+        <div class="pb-progress">
+          <span class="pb-time" id="pb-pos">0:00</span>
+          <div class="pb-bar" id="pb-bar" onclick="seekTrack(event)">
+            <div class="pb-bar-fill" id="pb-bar-fill" style="width:0%"></div>
+          </div>
+          <span class="pb-time" id="pb-dur">0:00</span>
+        </div>
+      </div>
+      <div class="pb-right">
+        <div class="pb-vol-wrap">
+          <button class="pb-vol" onclick="toggleMute()"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor" id="vol-icon"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg></button>
+          <div class="pb-vol-bar" onclick="setVolume(event)">
+            <div class="pb-vol-fill" id="pb-vol-fill" style="width:70%"></div>
+          </div>
+        </div>
+        <a id="pb-spotify-link" href="https://open.spotify.com" target="_blank" class="pb-spotify-btn">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm4.65 14.58c-.2.3-.57.4-.87.2-2.37-1.45-5.35-1.78-8.86-.97-.34.08-.67-.14-.75-.47s.14-.67.47-.75c3.84-.88 7.14-.5 9.8 1.12.3.2.39.57.21.87zm1.24-2.75c-.25.38-.76.49-1.14.24-2.71-1.67-6.84-2.15-10.04-1.17-.42.13-.87-.11-1-.53s.11-.87.53-1c3.66-1.11 8.21-.57 11.38 1.32.39.24.5.76.27 1.14zm.11-2.87c-3.26-1.93-8.64-2.11-11.75-1.17-.5.15-1.03-.13-1.18-.63s.13-1.03.63-1.18c3.57-1.08 9.5-.87 13.24 1.35.46.27.61.86.34 1.32s-.86.61-1.32.34l.04-.03z"/></svg>
+          Open Spotify
+        </a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<script>
+/* ══════════════════════════════════════════════════════════════
+   STATE
+══════════════════════════════════════════════════════════════ */
+const S = {
+  clientId: null,
+  accessToken: null,
+  refreshToken: null,
+  tokenExpiry: 0,
+  user: null,
+  topTracks: [],
+  topArtists: [],
+  recentTracks: [],
+  playlists: [],
+  playerState: null,
+  isPlaying: false,
+  shuffleOn: false,
+  repeatMode: 'off', // off, context, track
+  volume: 70,
+  muted: false,
+  topPeriod: 'short_term', // short_term=4w, medium_term=6mo, long_term=1yr
+  playerPollInterval: null,
+  progressInterval: null,
+  likedTracks: new Set(),
+};
+
+const SCOPES = [
+  'user-read-private','user-read-email','user-top-read',
+  'user-read-recently-played','playlist-read-private',
+  'playlist-read-collaborative','user-read-playback-state',
+  'user-modify-playback-state','user-library-read','user-library-modify'
+].join(' ');
+
+const REDIRECT_URI = (() => {
+  const u = new URL(window.location.href);
+  u.search = '';
+  u.hash = '';
+  return u.toString();
+})();
+
+/* ══════════════════════════════════════════════════════════════
+   PKCE UTILITIES
+══════════════════════════════════════════════════════════════ */
+function rndStr(n) {
+  const c='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-._~';
+  return Array.from(crypto.getRandomValues(new Uint8Array(n))).map(b=>c[b%c.length]).join('');
+}
+async function sha256(str) {
+  const d = new TextEncoder().encode(str);
+  const h = await crypto.subtle.digest('SHA-256', d);
+  return btoa(String.fromCharCode(...new Uint8Array(h))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+}
+
+/* ══════════════════════════════════════════════════════════════
+   AUTH FLOW
+══════════════════════════════════════════════════════════════ */
+async function startAuth() {
+  const verifier = rndStr(64);
+  const challenge = await sha256(verifier);
+  const state = rndStr(16);
+  localStorage.setItem('tf_pkce_verifier', verifier);
+  localStorage.setItem('tf_pkce_state', state);
+  const params = new URLSearchParams({
+    response_type: 'code',
+    client_id: S.clientId,
+    scope: SCOPES,
+    redirect_uri: REDIRECT_URI,
+    state,
+    code_challenge_method: 'S256',
+    code_challenge: challenge,
+  });
+  window.location.href = 'https://accounts.spotify.com/authorize?' + params;
+}
+
+async function exchangeCode(code) {
+  const verifier = localStorage.getItem('tf_pkce_verifier');
+  if (!verifier) throw new Error('Missing PKCE verifier');
+  const res = await fetch('https://accounts.spotify.com/api/token', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+    body: new URLSearchParams({
+      grant_type: 'authorization_code',
+      code, redirect_uri: REDIRECT_URI,
+      client_id: S.clientId,
+      code_verifier: verifier,
+    })
+  });
+  if (!res.ok) {
+    const e = await res.json().catch(()=>({}));
+    throw new Error(e.error_description || `Token exchange failed (${res.status})`);
+  }
+  return res.json();
+}
+
+async function refreshAccessToken() {
+  const rt = localStorage.getItem('tf_refresh_token');
+  if (!rt) throw new Error('No refresh token');
+  const res = await fetch('https://accounts.spotify.com/api/token', {
+    method: 'POST',
+    headers: {'Content-Type': 'application/x-www-form-urlencoded'},
+    body: new URLSearchParams({grant_type:'refresh_token',refresh_token:rt,client_id:S.clientId})
+  });
+  if (!res.ok) throw new Error('Refresh failed');
+  const data = await res.json();
+  storeTokens(data);
+  return data.access_token;
+}
+
+function storeTokens(data) {
+  S.accessToken = data.access_token;
+  if (data.refresh_token) S.refreshToken = data.refresh_token;
+  S.tokenExpiry = Date.now() + (data.expires_in - 60) * 1000;
+  localStorage.setItem('tf_access_token', S.accessToken);
+  if (data.refresh_token) localStorage.setItem('tf_refresh_token', data.refresh_token);
+  localStorage.setItem('tf_token_expiry', S.tokenExpiry);
+}
+
+async function getToken() {
+  if (Date.now() > S.tokenExpiry) {
+    try { return await refreshAccessToken(); }
+    catch { logout(); throw new Error('Session expired'); }
+  }
+  return S.accessToken;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   API LAYER
+══════════════════════════════════════════════════════════════ */
+async function api(path, opts={}) {
+  const token = await getToken();
+  const res = await fetch('https://api.spotify.com/v1' + path, {
+    ...opts,
+    headers: {'Authorization': 'Bearer ' + token, 'Content-Type': 'application/json', ...(opts.headers||{})}
+  });
+  if (res.status === 204) return null;
+  if (!res.ok) {
+    if (res.status === 401) { logout(); return null; }
+    const e = await res.json().catch(()=>({}));
+    throw new Error(e.error?.message || `API error ${res.status}`);
+  }
+  return res.json().catch(()=>null);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SETUP / SCREENS
+══════════════════════════════════════════════════════════════ */
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+function showView(name, el) {
+  document.querySelectorAll('.view').forEach(v=>v.classList.remove('active'));
+  document.getElementById('view-'+name).classList.add('active');
+  document.querySelectorAll('.sb-nav-item').forEach(n=>n.classList.remove('active'));
+  if (el) el.classList.add('active');
+}
+function goSetupStep1() {
+  document.getElementById('setup-step-1').classList.add('active');
+  document.getElementById('setup-step-2').classList.remove('active');
+  document.getElementById('sdot-1').classList.add('active');
+  document.getElementById('sdot-2').classList.remove('done');
+}
+function goSetupStep2() {
+  document.getElementById('setup-step-1').classList.remove('active');
+  document.getElementById('setup-step-2').classList.add('active');
+  document.getElementById('sdot-1').classList.add('done');
+  document.getElementById('sdot-1').classList.remove('active');
+  document.getElementById('sdot-2').classList.add('active');
+}
+function saveClientId() {
+  const cid = document.getElementById('setup-client-id').value.trim();
+  const err = document.getElementById('setup-err');
+  if (!/^[a-f0-9]{32}$/i.test(cid)) { err.classList.add('show'); return; }
+  err.classList.remove('show');
+  localStorage.setItem('tf_client_id', cid);
+  S.clientId = cid;
+  startAuth();
+}
+function copyRedirectURI() {
+  navigator.clipboard.writeText(REDIRECT_URI).then(()=>{
+    const btn = document.getElementById('copy-uri-btn');
+    btn.textContent = '✓ Copied!';
+    btn.classList.add('copied');
+    setTimeout(()=>{ btn.textContent='Copy'; btn.classList.remove('copied'); }, 2000);
+  });
+}
+function resetApp() {
+  if (!confirm('Reset TuneFlow? This will clear your saved settings.')) return;
+  localStorage.clear();
+  window.location.replace(REDIRECT_URI);
+}
+function logout() {
+  clearInterval(S.playerPollInterval);
+  clearInterval(S.progressInterval);
+  localStorage.removeItem('tf_access_token');
+  localStorage.removeItem('tf_refresh_token');
+  localStorage.removeItem('tf_token_expiry');
+  window.location.replace(REDIRECT_URI);
+}
+function showLoading(msg='Loading…') {
+  const el = document.getElementById('loading-overlay');
+  document.getElementById('loading-msg').textContent = msg;
+  el.classList.remove('hidden','fade-out');
+}
+function hideLoading() {
+  const el = document.getElementById('loading-overlay');
+  el.classList.add('fade-out');
+  setTimeout(()=>el.classList.add('hidden'), 450);
+}
+function toast(msg, dur=2800) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(()=>el.classList.remove('show'), dur);
+}
+
+/* ══════════════════════════════════════════════════════════════
+   HOME — DATA + RENDER
+══════════════════════════════════════════════════════════════ */
+function getGreeting() {
+  const h = new Date().getHours();
+  if (h < 5) return 'Late night'; if (h < 12) return 'Good morning';
+  if (h < 17) return 'Good afternoon'; return 'Good evening';
+}
+function msToMin(ms) {
+  const s = Math.floor(ms/1000); return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+}
+function imgOrFallback(url, sz=80) {
+  return url || `data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='${sz}' height='${sz}'%3E%3Crect width='100%25' height='100%25' fill='%231e1e23'/%3E%3Ctext x='50%25' y='56%25' text-anchor='middle' fill='%2355556a' font-size='${Math.floor(sz*.35)}'%3E♫%3C/text%3E%3C/svg%3E`;
+}
+
+async function loadHomeData() {
+  const [user, topTracks, topArtists, recent, playlists] = await Promise.allSettled([
+    api('/me'),
+    api(`/me/top/tracks?limit=20&time_range=${S.topPeriod}`),
+    api(`/me/top/artists?limit=10&time_range=${S.topPeriod}`),
+    api('/me/player/recently-played?limit=12'),
+    api('/me/playlists?limit=20'),
+  ]);
+  if (user.value) { S.user = user.value; renderUserProfile(); }
+  if (topTracks.value?.items) { S.topTracks = topTracks.value.items; }
+  if (topArtists.value?.items) { S.topArtists = topArtists.value.items; }
+  if (recent.value?.items) { S.recentTracks = recent.value.items; }
+  if (playlists.value?.items) { S.playlists = playlists.value.items; }
+  renderHero();
+  renderRecentlyPlayed();
+  renderTopTracks();
+  renderArtists();
+  renderLibrary();
+  renderSidebarPlaylists();
+}
+
+function renderUserProfile() {
+  const u = S.user;
+  const avatar = u.images?.[0]?.url || imgOrFallback(null, 34);
+  document.getElementById('sb-avatar').src = avatar;
+  document.getElementById('sb-uname').textContent = u.display_name || u.id;
+  document.getElementById('sb-uplan').textContent = u.product === 'premium' ? 'Spotify Premium' : 'Spotify Free';
+}
+
+function renderHero() {
+  const u = S.user; const top = S.topTracks[0];
+  document.getElementById('hero-greeting').textContent = getGreeting();
+  document.getElementById('hero-name').textContent = `${u?.display_name?.split(' ')[0] || 'Listener'}'s Sound`;
+  document.getElementById('hero-desc').textContent = top ? `Your top track: ${top.name} by ${top.artists[0].name}` : 'Your personalized music dashboard';
+  if (top?.album?.images?.[0]?.url) {
+    document.getElementById('hero-bg').style.backgroundImage = `url(${top.album.images[0].url})`;
+  }
+  const stats = [];
+  if (S.topTracks.length) stats.push({n:S.topTracks.length,l:'Top Tracks'});
+  if (S.topArtists.length) stats.push({n:S.topArtists.length,l:'Artists'});
+  if (S.playlists.length) stats.push({n:S.playlists.length,l:'Playlists'});
+  document.getElementById('hero-stats').innerHTML = stats.map(s=>`<div class="hero-stat"><div class="hero-stat-num">${s.n}</div><div class="hero-stat-lbl">${s.l}</div></div>`).join('');
+}
+
+function renderRecentlyPlayed() {
+  const el = document.getElementById('recent-scroll');
+  const seen = new Set(); const items = [];
+  for (const i of S.recentTracks) {
+    if (!seen.has(i.track.id)) { seen.add(i.track.id); items.push(i); }
+    if (items.length >= 8) break;
+  }
+  el.innerHTML = items.map(({track:t})=>`
+    <div class="album-card" onclick="openTrack('${t.id}','${esc(t.name)}','${esc(t.artists[0].name)}','${t.album.images?.[1]?.url||''}','${t.external_urls.spotify}')">
+      <img class="album-thumb" src="${imgOrFallback(t.album.images?.[1]?.url,160)}" loading="lazy" />
+      <div class="album-info">
+        <div class="album-name">${esc(t.name)}</div>
+        <div class="album-artist">${esc(t.artists[0].name)}</div>
+      </div>
+    </div>`).join('') || '<div style="padding:0 4px;color:var(--td);font-size:13px">No recent plays found</div>';
+}
+
+function renderTopTracks() {
+  const el = document.getElementById('top-tracks-list');
+  el.innerHTML = S.topTracks.slice(0,10).map((t,i)=>`
+    <div class="track-row" onclick="openTrack('${t.id}','${esc(t.name)}','${esc(t.artists[0].name)}','${t.album.images?.[2]?.url||''}','${t.external_urls.spotify}')">
+      <div class="track-num">${i+1}</div>
+      <div class="track-play"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+      <div class="track-main">
+        <img class="track-art" src="${imgOrFallback(t.album.images?.[2]?.url,42)}" loading="lazy" />
+        <div class="track-info">
+          <div class="track-name">${esc(t.name)}</div>
+          <div class="track-artist">${esc(t.artists.map(a=>a.name).join(', '))}</div>
+        </div>
+      </div>
+      <div class="track-dur">${msToMin(t.duration_ms)}</div>
+    </div>`).join('') || '<div class="empty-state"><p>No top tracks found for this period</p></div>';
+}
+
+function renderArtists() {
+  const el = document.getElementById('artists-scroll');
+  el.innerHTML = S.topArtists.map(a=>`
+    <div class="artist-card" onclick="window.open('${a.external_urls.spotify}','_blank')">
+      <img class="artist-img" src="${imgOrFallback(a.images?.[1]?.url,130)}" loading="lazy" />
+      <div class="artist-name">${esc(a.name)}</div>
+      <div class="artist-sub">${a.genres?.[0] || 'Artist'}</div>
+    </div>`).join('') || '';
+}
+
+function renderLibrary() {
+  const grid = document.getElementById('pl-grid');
+  const sub = document.getElementById('lib-sub');
+  sub.textContent = `${S.playlists.length} playlist${S.playlists.length!==1?'s':''}`;
+  grid.innerHTML = S.playlists.map(p=>`
+    <div class="pl-card" onclick="window.open('${p.external_urls.spotify}','_blank')">
+      <img class="pl-thumb" src="${imgOrFallback(p.images?.[0]?.url,180)}" loading="lazy" />
+      <div class="pl-info">
+        <div class="pl-name">${esc(p.name)}</div>
+        <div class="pl-tracks">${p.tracks.total} tracks</div>
+      </div>
+    </div>`).join('') || '<div class="empty-state"><p>No playlists found</p></div>';
+}
+
+function renderSidebarPlaylists() {
+  const el = document.getElementById('sb-playlists');
+  el.innerHTML = S.playlists.slice(0,12).map(p=>`
+    <div class="sb-pl-item" onclick="window.open('${p.external_urls.spotify}','_blank')" title="${esc(p.name)}">
+      <img class="sb-pl-thumb" src="${imgOrFallback(p.images?.[0]?.url,32)}" loading="lazy" />
+      <span class="sb-pl-name">${esc(p.name)}</span>
+    </div>`).join('');
+}
+
+async function toggleTopPeriod() {
+  S.topPeriod = S.topPeriod === 'short_term' ? 'medium_term' : 'short_term';
+  const lbl = document.getElementById('top-period-toggle');
+  lbl.textContent = S.topPeriod === 'short_term' ? 'Switch to 6 months' : 'Switch to 4 weeks';
+  document.getElementById('top-tracks-list').innerHTML = '<div style="padding:12px;color:var(--td);font-size:13px">Loading…</div>';
+  const data = await api(`/me/top/tracks?limit=20&time_range=${S.topPeriod}`);
+  if (data?.items) { S.topTracks = data.items; renderTopTracks(); }
+}
+
+function openTrack(id, name, artist, art, url) {
+  window.open(url, '_blank');
+}
+
+/* ══════════════════════════════════════════════════════════════
+   AI DISCOVER
+══════════════════════════════════════════════════════════════ */
+function selectMood(el, text) {
+  document.querySelectorAll('.mood-chip').forEach(c=>c.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('mood-input').value = text;
+}
+
+async function generateAIPlaylist() {
+  const mood = document.getElementById('mood-input').value.trim();
+  if (!mood) { toast('Please describe your mood first 🎵'); return; }
+  if (!S.topTracks.length) { toast('Loading your tracks…'); return; }
+  const btn = document.getElementById('gen-btn');
+  const result = document.getElementById('ai-result');
+  btn.disabled = true;
+  btn.innerHTML = `<svg class="spin" width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M12 4V2A10 10 0 0 0 2 12h2a8 8 0 0 1 8-8z"/></svg> Creating…`;
+  result.className = 'hidden';
+
+  // Build track list for Claude
+  const trackData = S.topTracks.slice(0,50).map(t=>({
+    id: t.id, name: t.name,
+    artist: t.artists[0].name,
+    genres: S.topArtists.find(a=>t.artists[0].id===a.id)?.genres?.slice(0,2) || [],
+    energy: t.popularity,
+  }));
+
+  const prompt = `You are a world-class music curator. A user has described their current vibe as: "${mood}"
+
+Here are their top Spotify tracks (in order of preference):
+${JSON.stringify(trackData, null, 2)}
+
+Select 8-12 tracks from this exact list that best match their vibe. 
+
+Return ONLY valid JSON (no markdown, no preamble) in this exact format:
+{
+  "title": "Catchy playlist title (max 40 chars)",
+  "description": "Evocative 2-sentence description of the mood and journey (max 160 chars)",
+  "vibe_word": "One word that captures the essence",
+  "selected": [
+    {"id": "...", "name": "...", "artist": "...", "reason": "Brief 8-word reason why this fits"}
+  ]
+}`;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({
+        model:'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages:[{role:'user',content:prompt}]
+      })
+    });
+    const data = await res.json();
+    const raw = data.content?.[0]?.text || '';
+    const clean = raw.replace(/```json|```/g,'').trim();
+    const pl = JSON.parse(clean);
+    renderAIResult(pl);
+  } catch(e) {
+    result.className = 'ai-result';
+    result.innerHTML = `<div class="ai-pl-error">
+      <strong>Couldn't generate playlist.</strong> ${e.message?.includes('JSON') ? 'Unexpected response from AI.' : e.message || 'Please try again.'}
+    </div>`;
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = `<svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V5c0-1.1-.9-2-2-2zm-1.99 6H7V7h10.01v2zm0 4H7v-2h10.01v2zm-3 4H7v-2h7.01v2z"/></svg> Create Playlist`;
+  }
+}
+
+function renderAIResult(pl) {
+  const result = document.getElementById('ai-result');
+  result.className = 'ai-result';
+  // Map selected IDs back to full track objects
+  const trackMap = Object.fromEntries(S.topTracks.map(t=>[t.id,t]));
+  const rows = (pl.selected || []).map((s,i)=>{
+    const t = trackMap[s.id];
+    const art = t?.album?.images?.[2]?.url || '';
+    const url = t?.external_urls?.spotify || '#';
+    return `<div class="track-row" onclick="window.open('${url}','_blank')" style="animation-delay:${i*40}ms">
+      <div class="track-num">${i+1}</div>
+      <div class="track-play"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+      <div class="track-main">
+        <img class="track-art" src="${imgOrFallback(art,42)}" loading="lazy"/>
+        <div class="track-info">
+          <div class="track-name">${esc(s.name)}</div>
+          <div class="track-artist">${esc(s.artist)} · <span style="color:var(--td)">${esc(s.reason||'')}</span></div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+  result.innerHTML = `
+    <div class="ai-playlist-card">
+      <div class="ai-badge"><svg width="12" height="12" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-2 14.5v-9l6 4.5-6 4.5z"/></svg> AI Curated</div>
+      <div class="ai-pl-title">${esc(pl.title)}</div>
+      <div class="ai-pl-desc">${esc(pl.description)}</div>
+      <div class="ai-pl-vibe">Vibe: <span>${esc(pl.vibe_word)}</span></div>
+    </div>
+    <div class="track-list" style="padding:0">${rows}</div>`;
+}
+
+/* ══════════════════════════════════════════════════════════════
+   SEARCH
+══════════════════════════════════════════════════════════════ */
+let searchTimer;
+function debounceSearch(q) {
+  clearTimeout(searchTimer);
+  if (!q.trim()) { document.getElementById('search-results-tracks').innerHTML=''; return; }
+  searchTimer = setTimeout(()=>doSearch(q), 380);
+}
+async function doSearch(q) {
+  const el = document.getElementById('search-results-tracks');
+  el.innerHTML = '<div style="padding:8px;color:var(--td);font-size:13px">Searching…</div>';
+  try {
+    const data = await api(`/search?q=${encodeURIComponent(q)}&type=track,artist&limit=10`);
+    const tracks = data?.tracks?.items || [];
+    const artists = data?.artists?.items || [];
+    let html = '';
+    if (artists.length) {
+      html += `<div class="search-title" style="margin-top:8px">Artists</div>
+        <div style="display:flex;gap:16px;overflow-x:auto;padding-bottom:12px">
+          ${artists.slice(0,5).map(a=>`
+          <div class="artist-card" style="width:100px" onclick="window.open('${a.external_urls.spotify}','_blank')">
+            <img class="artist-img" style="width:100px;height:100px" src="${imgOrFallback(a.images?.[1]?.url,100)}" loading="lazy"/>
+            <div class="artist-name" style="font-size:12px">${esc(a.name)}</div>
+          </div>`).join('')}
+        </div>`;
+    }
+    if (tracks.length) {
+      html += `<div class="search-title">Tracks</div>
+        <div class="track-list" style="padding:0">
+          ${tracks.map((t,i)=>`
+          <div class="track-row" onclick="openTrack('${t.id}','${esc(t.name)}','${esc(t.artists[0].name)}','${t.album.images?.[2]?.url||''}','${t.external_urls.spotify}')">
+            <div class="track-num">${i+1}</div>
+            <div class="track-play"><svg width="18" height="18" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></div>
+            <div class="track-main">
+              <img class="track-art" src="${imgOrFallback(t.album.images?.[2]?.url,42)}" loading="lazy"/>
+              <div class="track-info">
+                <div class="track-name">${esc(t.name)}</div>
+                <div class="track-artist">${esc(t.artists.map(a=>a.name).join(', '))}</div>
+              </div>
+            </div>
+            <div class="track-dur">${msToMin(t.duration_ms)}</div>
+          </div>`).join('')}
+        </div>`;
+    }
+    el.innerHTML = html || '<div style="padding:8px;color:var(--td);font-size:13px">No results found</div>';
+  } catch(e) {
+    el.innerHTML = `<div style="padding:8px;color:var(--td);font-size:13px">Search failed: ${e.message}</div>`;
+  }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   PLAYER
+══════════════════════════════════════════════════════════════ */
+async function pollPlayer() {
+  try {
+    const data = await api('/me/player');
+    if (!data || !data.item) { showIdlePlayer(); return; }
+    S.playerState = data;
+    S.isPlaying = data.is_playing;
+    S.shuffleOn = data.shuffle_state;
+    S.repeatMode = data.repeat_state;
+    updatePlayerUI(data);
+  } catch(e) { /* silent */ }
+}
+
+function showIdlePlayer() {
+  document.getElementById('pb-idle-msg').style.display = 'flex';
+  document.getElementById('pb-active').classList.add('hidden');
+}
+
+function updatePlayerUI(data) {
+  const t = data.item;
+  document.getElementById('pb-idle-msg').style.display = 'none';
+  document.getElementById('pb-active').classList.remove('hidden');
+  document.getElementById('pb-art').src = t.album.images?.[1]?.url || imgOrFallback(null,54);
+  document.getElementById('pb-name').textContent = t.name;
+  document.getElementById('pb-artist').textContent = t.artists.map(a=>a.name).join(', ');
+  document.getElementById('pb-icon-play').classList.toggle('hidden', data.is_playing);
+  document.getElementById('pb-icon-pause').classList.toggle('hidden', !data.is_playing);
+  document.getElementById('pb-shuffle').classList.toggle('active', data.shuffle_state);
+  document.getElementById('pb-repeat').classList.toggle('active', data.repeat_state !== 'off');
+  document.getElementById('pb-spotify-link').href = t.external_urls.spotify;
+  document.getElementById('pb-dur').textContent = msToMin(t.duration_ms);
+  document.getElementById('pb-bar-fill').style.width = (data.progress_ms / t.duration_ms * 100).toFixed(2) + '%';
+  document.getElementById('pb-pos').textContent = msToMin(data.progress_ms);
+  // title bar
+  document.title = `${t.name} — TuneFlow`;
+  startProgressAnimation(data.progress_ms, t.duration_ms, data.is_playing);
+}
+
+let _progMs = 0, _progDur = 0, _progPlaying = false, _progFrame;
+function startProgressAnimation(ms, dur, playing) {
+  cancelAnimationFrame(_progFrame);
+  _progMs = ms; _progDur = dur; _progPlaying = playing;
+  let last = performance.now();
+  function tick(now) {
+    if (_progPlaying) {
+      _progMs = Math.min(_progMs + (now - last), _progDur);
+      document.getElementById('pb-bar-fill').style.width = (_progMs / _progDur * 100).toFixed(2) + '%';
+      document.getElementById('pb-pos').textContent = msToMin(_progMs);
+    }
+    last = now;
+    _progFrame = requestAnimationFrame(tick);
+  }
+  _progFrame = requestAnimationFrame(tick);
+}
+
+async function spotifyAction(action) {
+  try {
+    switch(action) {
+      case 'playpause':
+        await api(S.isPlaying ? '/me/player/pause' : '/me/player/play', {method:'PUT'});
+        S.isPlaying = !S.isPlaying;
+        document.getElementById('pb-icon-play').classList.toggle('hidden', S.isPlaying);
+        document.getElementById('pb-icon-pause').classList.toggle('hidden', !S.isPlaying);
+        _progPlaying = S.isPlaying;
+        break;
+      case 'next': await api('/me/player/next', {method:'POST'}); setTimeout(pollPlayer, 400); break;
+      case 'prev': await api('/me/player/previous', {method:'POST'}); setTimeout(pollPlayer, 400); break;
+      case 'shuffle':
+        S.shuffleOn = !S.shuffleOn;
+        await api(`/me/player/shuffle?state=${S.shuffleOn}`, {method:'PUT'});
+        document.getElementById('pb-shuffle').classList.toggle('active', S.shuffleOn);
+        break;
+      case 'repeat':
+        const modes = ['off','context','track'];
+        const next = modes[(modes.indexOf(S.repeatMode)+1)%3];
+        S.repeatMode = next;
+        await api(`/me/player/repeat?state=${next}`, {method:'PUT'});
+        document.getElementById('pb-repeat').classList.toggle('active', next !== 'off');
+        break;
+    }
+  } catch(e) { toast('Spotify control failed — make sure a device is active'); }
+}
+
+async function seekTrack(e) {
+  const bar = document.getElementById('pb-bar');
+  const pct = e.offsetX / bar.offsetWidth;
+  const ms = Math.floor(pct * _progDur);
+  _progMs = ms;
+  document.getElementById('pb-bar-fill').style.width = (pct*100).toFixed(2)+'%';
+  try { await api(`/me/player/seek?position_ms=${ms}`, {method:'PUT'}); } catch(e) {}
+}
+
+function setVolume(e) {
+  const bar = document.getElementById('pb-vol-bar');
+  const pct = Math.max(0, Math.min(1, e.offsetX / bar.offsetWidth));
+  S.volume = Math.round(pct * 100);
+  document.getElementById('pb-vol-fill').style.width = (pct*100)+'%';
+  api(`/me/player/volume?volume_percent=${S.volume}`, {method:'PUT'}).catch(()=>{});
+}
+function toggleMute() {
+  S.muted = !S.muted;
+  const fill = document.getElementById('pb-vol-fill');
+  fill.style.width = S.muted ? '0%' : S.volume+'%';
+  api(`/me/player/volume?volume_percent=${S.muted?0:S.volume}`, {method:'PUT'}).catch(()=>{});
+}
+async function toggleLike() {
+  const state = S.playerState;
+  if (!state?.item) return;
+  const id = state.item.id;
+  const liked = S.likedTracks.has(id);
+  try {
+    await api(`/me/tracks?ids=${id}`, {method: liked ? 'DELETE' : 'PUT'});
+    if (liked) { S.likedTracks.delete(id); } else { S.likedTracks.add(id); }
+    const btn = document.getElementById('pb-like');
+    btn.classList.toggle('liked', !liked);
+    toast(liked ? 'Removed from Liked Songs' : 'Added to Liked Songs ♥');
+  } catch(e) { toast('Could not update liked tracks'); }
+}
+
+/* ══════════════════════════════════════════════════════════════
+   HELPERS
+══════════════════════════════════════════════════════════════ */
+function esc(s) {
+  return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+
+/* ══════════════════════════════════════════════════════════════
+   INIT
+══════════════════════════════════════════════════════════════ */
+async function init() {
+  // Show splash
+  showScreen('splash');
+  await new Promise(r=>setTimeout(r, 1600));
+
+  // Set redirect URI display
+  document.getElementById('setup-redirect-uri').textContent = REDIRECT_URI;
+
+  // Load saved client id
+  S.clientId = localStorage.getItem('tf_client_id');
+
+  // Handle OAuth callback
+  const params = new URLSearchParams(window.location.search);
+  const code = params.get('code');
+  const oauthError = params.get('error');
+  const state = params.get('state');
+
+  if (oauthError) {
+    window.history.replaceState({}, '', REDIRECT_URI);
+    if (!S.clientId) { showScreen('setup'); return; }
+    toast(`Spotify auth failed: ${oauthError}`);
+    showScreen('setup'); return;
+  }
+
+  if (code && S.clientId) {
+    // Validate state
+    const savedState = localStorage.getItem('tf_pkce_state');
+    if (savedState && state !== savedState) {
+      toast('Security check failed. Please try again.');
+      window.history.replaceState({}, '', REDIRECT_URI);
+      showScreen('setup'); return;
+    }
+    window.history.replaceState({}, '', REDIRECT_URI);
+    showLoading('Connecting to Spotify…');
+    try {
+      const tokens = await exchangeCode(code);
+      storeTokens(tokens);
+      localStorage.removeItem('tf_pkce_verifier');
+      localStorage.removeItem('tf_pkce_state');
+    } catch(e) {
+      hideLoading();
+      toast('Authentication failed: ' + e.message);
+      showScreen('setup'); return;
+    }
+  }
+
+  // Check for existing valid session
+  S.accessToken = localStorage.getItem('tf_access_token');
+  S.refreshToken = localStorage.getItem('tf_refresh_token');
+  S.tokenExpiry = parseInt(localStorage.getItem('tf_token_expiry') || '0');
+
+  if (!S.clientId) { showScreen('setup'); return; }
+
+  if (!S.accessToken) {
+    // Has client ID but not logged in — go to auth step (skip setup steps)
+    // Show setup in step 1 just to explain, or auto-initiate auth
+    showScreen('setup');
+    goSetupStep2();
+    return;
+  }
+
+  // Valid session — load app
+  showLoading('Loading your music…');
+  showScreen('app');
+
+  try {
+    await loadHomeData();
+  } catch(e) {
+    toast('Error loading data: ' + e.message);
+  } finally {
+    hideLoading();
+  }
+
+  // Start player polling
+  pollPlayer();
+  S.playerPollInterval = setInterval(pollPlayer, 5000);
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', e => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+    if (e.code === 'Space') { e.preventDefault(); spotifyAction('playpause'); }
+    if (e.code === 'ArrowRight' && e.altKey) spotifyAction('next');
+    if (e.code === 'ArrowLeft' && e.altKey) spotifyAction('prev');
+  });
+}
+
+window.addEventListener('load', init);
+</script>
+</body>
+</html>
